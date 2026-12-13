@@ -4,10 +4,10 @@ Unified **Linux + Windows 10 Local Network, Tunneling, VPN & Security Layer** fo
 
 ## Network Topology (LAN + Overlay VPN)
 
-- **Physical LAN**: `192.168.1.0/24` (or your local router subnet; supports dynamic DHCP via mDNS `.local` & Tailscale MagicDNS)
+- **Physical LAN**: your local router subnet; supports dynamic DHCP via mDNS `.local` & Tailscale MagicDNS)
 - **Overlay VPN / Mesh**:
-  - **Tailscale**: `100.64.0.0/10` (`tailscale0`) for zero-config encrypted access across Linux & Windows 10 nodes
-  - **WireGuard**: `10.88.0.0/24` (`wg0`, UDP `51820`) for self-hosted site-to-site or road-warrior tunneling
+  - **Tailscale**: for zero-config encrypted access across Linux & Windows 10 nodes
+  - **WireGuard**: `(`wg0`, UDP `51820`) for self-hosted site-to-site or road-warrior tunneling
 - **Security Hub (Linux Host)**:
   - Runs **FritShield AI** (`sentinel-healer.service`), **FritShield HUD** (`127.0.0.1:8787`), **Samba SMBv3** encrypted file server, **OpenSSH** tunnel bastion, and **Rsyslog** central collector.
 
@@ -15,8 +15,8 @@ Unified **Linux + Windows 10 Local Network, Tunneling, VPN & Security Layer** fo
 
 - **Zero Router Modification**: `fritshield-net` never uses UPnP, NAT-PMP, SNMP, or router admin APIs, and never alters router DHCP/DNS/port-forwarding settings.
 - **No Wider-Internet Blocking**:
-  - Firewall rules only add *inbound* `Allow` rules scoped to LAN (`192.168.1.0/24` / your `LAN_SUBNET`) and VPN (`100.64.0.0/10`, `10.88.0.0/24`) subnets; outbound internet traffic and default routes are never blocked or altered.
-  - WireGuard configs use **split-tunneling** (`10.88.0.0/24`), never `0.0.0.0/0` full-tunnel overrides.
+  - Firewall rules only add *inbound* `Allow` rules scoped to LAN (your `LAN_SUBNET`) and VPN () subnets; outbound internet traffic and default routes are never blocked or altered.
+  - WireGuard configs use **split-tunneling** (), never `0.0.0.0/0` full-tunnel overrides.
   - Dynamic DHCP is supported natively via **Tailscale MagicDNS** and **mDNS (`.local`)**.
 
 ## Repository Layout
