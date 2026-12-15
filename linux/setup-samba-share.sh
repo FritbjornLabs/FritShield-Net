@@ -5,9 +5,12 @@ set -euo pipefail
 SHARE_NAME="${SHARE_NAME:-fritshield-share}"
 SHARE_PATH="${SHARE_PATH:-/srv/fritshield-share}"
 SHARE_USER="${SHARE_USER:-${SUDO_USER:-$USER}}"
-LAN_SUBNET="${LAN_SUBNET:-192.168.1.0/24}"
-VPN_SUBNET="${VPN_SUBNET:-100.64.0.0/10}"
-WG_SUBNET="${WG_SUBNET:-10.88.0.0/24}"
+_detect_lan_subnet() {
+    ip -4 -o addr show scope global 2>/dev/null | awk '{print $4; exit}' | python3 -c 'import ipaddress, sys; s=sys.stdin.read().strip(); print(str(ipaddress.ip_network(s, strict=False)) if s else "")' 2>/dev/null || true
+}
+DETECTED_LAN="$(_detect_lan_subnet)"
+LAN_SUBNET="${LAN_SUBNET:-${DETECTED_LAN:-192.168.12.0/24}}"
+EXTRA_SUBNETS="${EXTRA_SUBNETS:-}"
 DRY_RUN=false
 
 for arg in "$@"; do
@@ -15,14 +18,14 @@ for arg in "$@"; do
         --dry-run) DRY_RUN=true ;;
         -h|--help)
             echo "Usage: $0 [--dry-run]"
-            echo "Env: SHARE_NAME, SHARE_PATH, SHARE_USER, LAN_SUBNET, VPN_SUBNET, WG_SUBNET"
+            echo "Env: SHARE_NAME, SHARE_PATH, SHARE_USER, LAN_SUBNET, EXTRA_SUBNETS"
             exit 0
             ;;
     esac
 done
 
 echo "[*] Target share: [${SHARE_NAME}] -> ${SHARE_PATH} (user: ${SHARE_USER})"
-echo "[*] Allowed subnets: ${LAN_SUBNET}, ${VPN_SUBNET}, ${WG_SUBNET}"
+echo "[*] Allowed subnets: ${LAN_SUBNET}${EXTRA_SUBNETS:+ ${EXTRA_SUBNETS}}"
 
 if [ "$DRY_RUN" = true ]; then
     echo "[DRY-RUN] Would create ${SHARE_PATH}, write /etc/samba/smb.conf.d/fritshield.conf, and allow SMB via UFW for LAN/VPN."
@@ -44,7 +47,7 @@ cat > "${CONF_DROPIN}" <<EOF
    server min protocol = SMB3
    smb encrypt = required
    server signing = mandatory
-   hosts allow = 127.0.0.1 ${LAN_SUBNET} ${VPN_SUBNET} ${WG_SUBNET}
+   hosts allow = 127.0.0.1 ${LAN_SUBNET}${EXTRA_SUBNETS:+ ${EXTRA_SUBNETS}}
    hosts deny = 0.0.0.0/0
    map to guest = Never
 
@@ -63,8 +66,8 @@ fi
 
 testparm -s >/dev/null
 if command -v ufw >/dev/null 2>&1; then
-    for net in "${LAN_SUBNET}" "${VPN_SUBNET}" "${WG_SUBNET}"; do
-        ufw allow from "${net}" to any port 445 proto tcp >/dev/null || true
+    for net in ${LAN_SUBNET} ${EXTRA_SUBNETS}; do
+        [ -n "${net}" ] && ufw allow from "${net}" to any port 445 proto tcp >/dev/null || true
     done
 fi
 

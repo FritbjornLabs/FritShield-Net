@@ -2,8 +2,12 @@
 # setup-syslog-hub.sh — Configure rsyslog central collector for LAN/VPN Linux & Windows 10 logs.
 set -euo pipefail
 
-LAN_SUBNET="${LAN_SUBNET:-192.168.1.0/24}"
-VPN_SUBNET="${VPN_SUBNET:-100.64.0.0/10}"
+_detect_lan_subnet() {
+    ip -4 -o addr show scope global 2>/dev/null | awk '{print $4; exit}' | python3 -c 'import ipaddress, sys; s=sys.stdin.read().strip(); print(str(ipaddress.ip_network(s, strict=False)) if s else "")' 2>/dev/null || true
+}
+DETECTED_LAN="$(_detect_lan_subnet)"
+LAN_SUBNET="${LAN_SUBNET:-${DETECTED_LAN:-192.168.12.0/24}}"
+EXTRA_SUBNETS="${EXTRA_SUBNETS:-}"
 SYSLOG_PORT="${SYSLOG_PORT:-5514}"
 LOG_DIR="/var/log/fritshield-net"
 DRY_RUN=false
@@ -19,7 +23,7 @@ for arg in "$@"; do
 done
 
 if [ "$DRY_RUN" = true ]; then
-    echo "[DRY-RUN] Would configure rsyslog UDP/TCP receiver on port ${SYSLOG_PORT} writing to ${LOG_DIR} with UFW scoped to ${LAN_SUBNET} and ${VPN_SUBNET}."
+    echo "[DRY-RUN] Would configure rsyslog UDP/TCP receiver on port ${SYSLOG_PORT} writing to ${LOG_DIR} with UFW scoped to ${LAN_SUBNET}${EXTRA_SUBNETS:+ ${EXTRA_SUBNETS}}."
     exit 0
 fi
 
@@ -48,9 +52,11 @@ EOF
 
 rsyslogd -N1
 if command -v ufw >/dev/null 2>&1; then
-    for net in "${LAN_SUBNET}" "${VPN_SUBNET}"; do
-        ufw allow from "${net}" to any port "${SYSLOG_PORT}" proto udp >/dev/null || true
-        ufw allow from "${net}" to any port "${SYSLOG_PORT}" proto tcp >/dev/null || true
+    for net in ${LAN_SUBNET} ${EXTRA_SUBNETS}; do
+        if [ -n "${net}" ]; then
+            ufw allow from "${net}" to any port "${SYSLOG_PORT}" proto udp >/dev/null || true
+            ufw allow from "${net}" to any port "${SYSLOG_PORT}" proto tcp >/dev/null || true
+        fi
     done
 fi
 

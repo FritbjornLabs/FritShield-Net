@@ -1,0 +1,14 @@
+# Secrets, keys, local configs, and runtime artifacts
+*.key
+*.pem
+*.ed25519
+*.token
+*.conf
+hosts.yml
+.env
+*.env*
+!.env.example
+*.bak*
+*.log
+__pycache__/
+*.pyc

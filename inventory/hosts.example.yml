@@ -1,19 +1,17 @@
-# Example LAN + VPN Inventory (Dynamic DHCP / mDNS / Tailscale Friendly)
-lan_subnet: "192.168.1.0/24"
-tailscale_cgnat: "100.64.0.0/10"
-wireguard_subnet: "10.88.0.0/24"
+# Example LAN Inventory (Dynamic DHCP / mDNS Friendly; Tailscale VPN retired)
+lan_subnet: "192.168.12.0/24"
+hive_port: 8790
 
 hosts:
   linux_hub:
     hostname: "linux-hub"
     mdns: "linux-hub.local"
-    os: "Ubuntu 24.04 LTS"
-    lan_ip: "192.168.1.10"      # Example only; use mDNS (.local) or Tailscale IP when DHCP is dynamic
-    tailscale_ip: "100.x.x.x"
-    wireguard_ip: "10.88.0.1"
+    os: "Ubuntu 26.04 LTS"
+    lan_ip: "192.168.12.10"      # Example only; use mDNS (.local) or auto-discovery on LAN
     roles:
       - fritshield-ai
       - fritshield-hud
+      - fritnet-host-hive
       - samba-smb3
       - rsyslog-hub
       - ssh-bastion
@@ -21,9 +19,7 @@ hosts:
   win10_workstation_1:
     hostname: "win10-ws01"
     os: "Windows 10 Pro"
-    lan_ip: "192.168.1.50"
-    tailscale_ip: "100.x.x.x"
-    wireguard_ip: "10.88.0.10"
+    lan_ip: "192.168.12.50"
     roles:
       - smb-client
       - rdp-lan-only
@@ -33,10 +29,9 @@ hosts:
   linux_node_2:
     hostname: "linux-node02"
     os: "Ubuntu / Debian"
-    lan_ip: "192.168.1.51"
-    tailscale_ip: "100.x.x.x"
-    wireguard_ip: "10.88.0.11"
+    lan_ip: "192.168.12.51"
     roles:
-      - fritshield-ai
+      - fritnet-client-ai
+      - fritshield-hud
       - ssh-client
       - smb-client

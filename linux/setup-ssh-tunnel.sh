@@ -3,8 +3,12 @@
 set -euo pipefail
 
 MODE="${1:-help}"
-LAN_SUBNET="${LAN_SUBNET:-192.168.1.0/24}"
-VPN_SUBNET="${VPN_SUBNET:-100.64.0.0/10}"
+_detect_lan_subnet() {
+    ip -4 -o addr show scope global 2>/dev/null | awk '{print $4; exit}' | python3 -c 'import ipaddress, sys; s=sys.stdin.read().strip(); print(str(ipaddress.ip_network(s, strict=False)) if s else "")' 2>/dev/null || true
+}
+DETECTED_LAN="$(_detect_lan_subnet)"
+LAN_SUBNET="${LAN_SUBNET:-${DETECTED_LAN:-192.168.12.0/24}}"
+EXTRA_SUBNETS="${EXTRA_SUBNETS:-}"
 
 case "${MODE}" in
     harden-sshd)
@@ -24,8 +28,9 @@ EOF
         chmod 0644 /etc/ssh/sshd_config.d/90-fritshield-net.conf
         sshd -t
         if command -v ufw >/dev/null 2>&1; then
-            ufw allow from "${LAN_SUBNET}" to any port 22 proto tcp >/dev/null || true
-            ufw allow from "${VPN_SUBNET}" to any port 22 proto tcp >/dev/null || true
+            for net in ${LAN_SUBNET} ${EXTRA_SUBNETS}; do
+                [ -n "${net}" ] && ufw allow from "${net}" to any port 22 proto tcp >/dev/null || true
+            done
         fi
         systemctl reload ssh || systemctl reload sshd
         echo "[OK] Hardened sshd drop-in installed and reloaded."
