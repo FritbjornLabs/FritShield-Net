@@ -11,7 +11,8 @@
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
-    [string]$LanSubnet = "192.0.2.0/24",
+    [Parameter(Mandatory=$true)]
+    [string]$LanSubnet,
     [string[]]$ExtraSubnets = @(),
     [string]$LinuxHubIp = "linux-hub.local",
     [string]$SmbShareName = "fritshield-share",

@@ -7,7 +7,7 @@ hosts:
     hostname: "linux-hub"
     mdns: "linux-hub.local"
     os: "Ubuntu 26.04 LTS"
-    lan_ip: "192.0.2.10"      # Example only; use mDNS (.local) or auto-discovery on LAN
+    lan_ip: "192.0.2.10"      # Example only (RFC 5737); use mDNS (.local) or auto-discovery on LAN
     roles:
       - fritshield-ai
       - fritshield-hud

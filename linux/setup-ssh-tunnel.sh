@@ -7,7 +7,11 @@ _detect_lan_subnet() {
     ip -4 -o addr show scope global 2>/dev/null | awk '{print $4; exit}' | python3 -c 'import ipaddress, sys; s=sys.stdin.read().strip(); print(str(ipaddress.ip_network(s, strict=False)) if s else "")' 2>/dev/null || true
 }
 DETECTED_LAN="$(_detect_lan_subnet)"
-LAN_SUBNET="${LAN_SUBNET:-${DETECTED_LAN:-192.0.2.0/24}}"
+LAN_SUBNET="${LAN_SUBNET:-${DETECTED_LAN:-}}"
+if [ -z "$LAN_SUBNET" ]; then
+    echo "ERROR: Could not auto-detect LAN_SUBNET. Set LAN_SUBNET (e.g. LAN_SUBNET=192.0.2.0/24) and re-run." >&2
+    exit 1
+fi
 EXTRA_SUBNETS="${EXTRA_SUBNETS:-}"
 
 case "${MODE}" in
